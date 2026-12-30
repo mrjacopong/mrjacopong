@@ -56,7 +56,7 @@ LoGaN, the only one here without a repository: a board that keeps GaN transistor
 | Lab testing | x | x | x | x |
 | Technical coordination | | | x | x |
 
-BSc includes my years in Formula SAE, PhD includes my time at Aalborg University and as a MATLAB Student Ambassador.
+BSc includes my years in Formula SAE. PhD includes the boards I designed during my industrial PhD with HPE and the University of Bologna, my time at Aalborg University and as a MATLAB Student Ambassador.
 
 I mostly use C++, Python, MATLAB/Simulink, PLECS, LTspice and KiCad, plus STM32 and Arduino for the embedded side.
 
