@@ -1,0 +1,93 @@
+# Keeps the list of publications in README.md up to date.
+# Runs every Monday, or by hand from Actions > Update publications > Run workflow.
+name: Update publications
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update the list in README.md
+        shell: python
+        run: |
+          import json, re, sys, urllib.request
+
+          ORCID = "0009-0003-7234-9957"
+          START, END = "<!-- PUBS:START -->", "<!-- PUBS:END -->"
+
+          # Papers OpenAlex can't find, or gets wrong: (year, title, where, link, first author?)
+          MANUAL = [
+              (2026, "New Semiconductor Technology for Automotive Power Applications", "Ph.D. thesis, University of Bologna", "https://amsdottorato.unibo.it/id/eprint/13224/", True),
+              (2026, "Measurement-based analysis of packaged X-Hall current sensors for automotive applications", "Measurement", "https://doi.org/10.1016/j.measurement.2025.119559", False),
+              (2025, "Thermal Modeling of SiC Power Module: A CFD-Based Approach for Junction-to-Fluid Resistance Estimate", "PCIM Europe", "https://doi.org/10.30420/566541305", True),
+              (2025, "Integrated Hall-Effect Broadband Current Sensor for SiC Traction Inverter", "IEEE MetroAutomotive", "https://doi.org/10.1109/MetroAutomotive64646.2025.11119253", False),
+              (2025, "Investigation into an NFC-Based Monitoring Sensor Node for Electric Motor: Compression Algorithms for Baud-Rate Constraints", "IEEE MetroAutomotive", "https://doi.org/10.1109/MetroAutomotive64646.2025.11119277", False),
+              (2022, "Application of the Extended Kalman filter for speed sensorless control of PM synchronous machines", "Master's thesis, University of Bologna", "https://amslaurea.unibo.it/id/eprint/26837/", True),
+          ]
+
+          # DOIs to leave out
+          HIDE = {
+              "10.5281/zenodo.18068583",  # syre_tutorial, already in the projects
+          }
+
+          def key(title):
+              return re.sub(r"[^a-z0-9]", "", title.lower())
+
+          def clean(text):
+              text = re.sub(r"<[^>]*>", "", text or "")
+              return re.sub(r"\s+", " ", re.sub(r"[\[\]<>|`*]", "", text)).strip()
+
+          url = ("https://api.openalex.org/works?per-page=100"
+                 "&select=title,publication_year,doi,authorships,primary_location"
+                 "&filter=author.orcid:" + ORCID)
+          try:
+              request = urllib.request.Request(url, headers={"User-Agent": "readme-publications"})
+              with urllib.request.urlopen(request, timeout=60) as reply:
+                  works = json.load(reply)["results"]
+          except Exception as error:
+              print(f"::warning::OpenAlex did not answer ({error}), the list stays as it is")
+              sys.exit(0)
+
+          pubs = {key(p[1]): p for p in MANUAL}
+          for w in works:
+              doi = (w["doi"] or "").lower().replace("https://doi.org/", "")
+              title = clean(w["title"])
+              if not title or not doi or doi in HIDE or key(title) in pubs:
+                  continue
+              if not re.fullmatch(r"10\.\d{4,9}/[\w.;:/-]+", doi):
+                  continue
+              first = any(a["author_position"] == "first" and (a["author"].get("orcid") or "").endswith(ORCID)
+                          for a in w["authorships"])
+              source = (w.get("primary_location") or {}).get("source") or {}
+              pubs[key(title)] = (w["publication_year"] or 0, title, clean(source.get("display_name")), "https://doi.org/" + doi, first)
+
+          def rows(first):
+              chosen = sorted((p for p in pubs.values() if p[4] == first), key=lambda p: (-p[0], p[1].lower()))
+              return [f"- [{title}]({link}). {where + ', ' if where else ''}{year}" for year, title, where, link, _ in chosen]
+
+          mine, others = rows(True), rows(False)
+          lines = mine + ["", "<details>", f"<summary>Papers I helped with ({len(others)})</summary>", ""] + others + ["", "</details>", ""]
+
+          with open("README.md", encoding="utf-8", newline="") as f:
+              readme = f.read()
+          if readme.count(START) != 1 or readme.count(END) != 1:
+              sys.exit("PUBS:START and PUBS:END are missing from README.md")
+          before, rest = readme.split(START)
+          after = rest.split(END)[1]
+          with open("README.md", "w", encoding="utf-8", newline="") as f:
+              f.write(before + START + "\n" + "\n".join(lines) + "\n" + END + after)
+      - name: Save the changes
+        run: |
+          git diff --quiet -- README.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update publications" -- README.md
+          git push
