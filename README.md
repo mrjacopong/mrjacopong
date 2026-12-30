@@ -22,15 +22,15 @@ About the rest: I'm quite a nerd, and I like modifying things just for the sake 
 
 <img src="https://raw.githubusercontent.com/mrjacopong/Three_phase_inverter_LTspice/main/Screenshots/PhaseCurrents.png" alt="Phase currents of the inverter in LTspice" width="420">
 
+LoGaN, the only one here without a repository: a board that keeps GaN transistors switching to see how long they last, designed for up to 1 kV and 1 MHz. I did the schematics, the PCB, the assembly and the tests during my Ph.D. This is the test bench:
+
+<img src="LOGAN_REVB-foto_setup.png" alt="The LoGaN test bench with labels: the board, its microcontroller, the thermal camera, the power supplies and the PC" width="700">
+
 **[SPM_demagnetization](https://github.com/mrjacopong/SPM_demagnetization)**: how much overload current can a motor take before its magnets give up? I simulated 7000 motors and trained a model to predict it.
 
 <img src="https://raw.githubusercontent.com/mrjacopong/SPM_demagnetization/main/LaTeX_source/sections/images/section2/measurment_line.png" alt="Finite element mesh of one of the motors" width="320">
 
 **[syre_tutorial](https://github.com/mrjacopong/syre_tutorial)**: a beginner's guide to designing a synchronous motor with SyR-e. I wrote it as a MATLAB Student Ambassador, and you don't need to be an electric machine expert to follow it.
-
-LoGaN, the only one here without a repository: a board that keeps GaN transistors switching to see how long they last, designed for up to 1 kV and 1 MHz. I did the schematics, the PCB, the assembly and the tests during my Ph.D. This is the test bench:
-
-<img src="LOGAN_REVB-foto_setup.png" alt="The LoGaN test bench with labels: the board, its microcontroller, the thermal camera, the power supplies and the PC" width="700">
 
 ### Everything else
 
